@@ -1,4 +1,4 @@
-# Modified in Action Library LIS Fork, 2026-11 (based on Action Library 1.6.2 by CGstuff). See FORK_CHANGES.md.
+# Modified by LIS Fork contributors, 2026-11 and 26.12.2026 (based on Action Library 1.6.2 by CGstuff). See FORK_CHANGES.md.
 """
 Global configuration for Animation Library v2
 
@@ -29,7 +29,7 @@ class Config:
     else:
         # LIS fork: was "1.4.1" (stale upstream fallback). Running from source has no
         # version.txt, so this is what the title bar and the update check see.
-        APP_VERSION: Final[str] = "1.6.2-lis"
+        APP_VERSION: Final[str] = "1.6.3-lis"
 
     APP_AUTHOR: Final[str] = "CGstuff"
 

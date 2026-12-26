@@ -1,4 +1,4 @@
-# Modified in Action Library LIS Fork, 2026-11 (based on Action Library 1.6.2 by CGstuff). See FORK_CHANGES.md.
+# Modified by LIS Fork contributors, 2026-11 and 26.12.2026 (based on Action Library 1.6.2 by CGstuff). See FORK_CHANGES.md.
 """
 HeaderToolbar - Main toolbar with search and controls
 
@@ -173,6 +173,7 @@ class HeaderToolbar(QWidget):
     new_folder_clicked = pyqtSignal()  # New: create folder button
     about_clicked = pyqtSignal()  # New: about button
     console_clicked = pyqtSignal()  # New: console button
+    status_filter_changed = pyqtSignal(str)
     rig_type_filter_changed = pyqtSignal(list)  # List of selected rig types
     tags_filter_changed = pyqtSignal(list)  # List of selected tags
     sort_changed = pyqtSignal(str, str)  # (sort_by, sort_order)
@@ -453,26 +454,33 @@ class HeaderToolbar(QWidget):
 
         # Rig type filter dropdown
         self._rig_type_combo = QComboBox()
-        self._rig_type_combo.addItem("All Rig Types")
-        self._flex(self._rig_type_combo, 80, 140)
+        self._rig_type_combo.addItem("All Rigs")
         self._rig_type_combo.setToolTip("Filter by Rig Type")
+
+        self._status_combo = QComboBox()
+        self._status_combo.addItem("Status", "")
+        for key, info in Config.LIFECYCLE_STATUSES.items():
+            self._status_combo.addItem(info["label"], key)
+        self._status_combo.setToolTip("Filter by Status (default: all statuses)")
 
         # Tags filter dropdown (shows all tags, multiple can be selected via dialog)
         self._tags_combo = QComboBox()
         self._tags_combo.addItem("All Tags")
-        self._flex(self._tags_combo, 80, 140)
         self._tags_combo.setToolTip("Filter by Tags")
 
         # Sort dropdown
         self._sort_combo = QComboBox()
-        self._sort_combo.addItem("Sort: Name ↑", ("name", "ASC"))
-        self._sort_combo.addItem("Sort: Name ↓", ("name", "DESC"))
-        self._sort_combo.addItem("Sort: Date ↑", ("created_date", "ASC"))
-        self._sort_combo.addItem("Sort: Date ↓", ("created_date", "DESC"))
-        self._sort_combo.addItem("Sort: Duration ↑", ("duration_seconds", "ASC"))
-        self._sort_combo.addItem("Sort: Duration ↓", ("duration_seconds", "DESC"))
-        self._sort_combo.addItem("Sort: Recent", ("last_viewed_date", "DESC"))
-        self._flex(self._sort_combo, 80, 150)
+        self._sort_combo.addItem("Name ↑", ("name", "ASC"))
+        self._sort_combo.addItem("Name ↓", ("name", "DESC"))
+        self._sort_combo.addItem("Date ↑", ("created_date", "ASC"))
+        self._sort_combo.addItem("Date ↓", ("created_date", "DESC"))
+        self._sort_combo.addItem("Duration ↑", ("duration_seconds", "ASC"))
+        self._sort_combo.addItem("Duration ↓", ("duration_seconds", "DESC"))
+        self._sort_combo.addItem("Recent", ("last_viewed_date", "DESC"))
+        for combo in (self._rig_type_combo, self._status_combo, self._tags_combo, self._sort_combo):
+            self._flex(combo, 60, 108 if combo in (self._status_combo, self._sort_combo) else 107)
+            combo.setStyleSheet("QComboBox { padding: 4px 3px; } QComboBox::drop-down { width: 0px; }")
+            combo.view().setMinimumWidth(150)
         self._sort_combo.setToolTip("Sort Animations")
 
     def _create_layout(self):
@@ -487,10 +495,10 @@ class HeaderToolbar(QWidget):
         layout.setSpacing(0)  # all spacing comes from the gaps below
         self._gaps = []
 
-        def gap(width):
+        def gap(width, compact=2):
             item = QSpacerItem(width, 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
             layout.addSpacerItem(item)
-            self._gaps.append((item, width))
+            self._gaps.append((item, width, min(width, compact)))
 
         # ===== SECTION 0: FAR LEFT - Folder tree toggle, which library =====
         layout.addWidget(self._folders_btn)
@@ -505,7 +513,7 @@ class HeaderToolbar(QWidget):
         location.addWidget(self._library_combo, 0, 1)
         location.addWidget(self._folder_label, 1, 0)
         location.addWidget(self._folder_combo, 1, 1)
-        layout.addLayout(location, 3)
+        layout.addLayout(location, 12)
         gap(16)
 
         # ===== SECTION 1: LEFT - Creation =====
@@ -513,13 +521,16 @@ class HeaderToolbar(QWidget):
         gap(16)  # Space after New Folder
 
         # ===== SECTION 2: MIDDLE-LEFT - Search & Filters =====
-        layout.addWidget(self._search_box, 2)
+        layout.addWidget(self._search_box, 8)
         gap(8)
-        layout.addWidget(self._rig_type_combo, 1)
-        gap(8)
-        layout.addWidget(self._tags_combo, 1)
-        gap(8)
-        layout.addWidget(self._sort_combo, 1)
+        # Keep the original 3:2:3 location/search/filter ratio and 446 px filter cap.
+        layout.addWidget(self._rig_type_combo, 3)
+        gap(5, compact=1)
+        layout.addWidget(self._status_combo, 3)
+        gap(6)
+        layout.addWidget(self._tags_combo, 3)
+        gap(5, compact=1)
+        layout.addWidget(self._sort_combo, 3)
         gap(24)  # Space after filters
 
         # ===== SECTION 3: MIDDLE-RIGHT - View & Edit Controls (grouped) =====
@@ -615,6 +626,9 @@ class HeaderToolbar(QWidget):
         self._console_btn.clicked.connect(self._on_console_clicked)
 
         # Filter and sort dropdowns
+        self._status_combo.currentIndexChanged.connect(
+            lambda index: self.status_filter_changed.emit(self._status_combo.itemData(index))
+        )
         self._rig_type_combo.currentIndexChanged.connect(self._on_rig_type_filter_changed)
         self._tags_combo.currentIndexChanged.connect(self._on_tags_filter_changed)
         self._sort_combo.currentIndexChanged.connect(self._on_sort_changed)
@@ -732,7 +746,7 @@ class HeaderToolbar(QWidget):
         layout = self.layout()
         # Start from the roomy layout
         layout.setContentsMargins(15, 0, 15, 0)
-        for item, width in self._gaps:
+        for item, width, compact in self._gaps:
             item.changeSize(width, 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
         for combo in (self._library_combo, self._folder_combo):
             combo.setMinimumWidth(self.LOCATION_MIN_WIDE)
@@ -743,8 +757,8 @@ class HeaderToolbar(QWidget):
 
         if not self._fits():
             layout.setContentsMargins(4, 0, 4, 0)
-            for item, width in self._gaps:
-                item.changeSize(min(width, 2), 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
+            for item, width, compact in self._gaps:
+                item.changeSize(compact, 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
         for group in groups:
             if self._fits():
                 break
@@ -896,7 +910,7 @@ class HeaderToolbar(QWidget):
     def _on_rig_type_filter_changed(self, index: int):
         """Handle rig type filter change"""
         if index == 0:
-            # "All Rig Types" selected
+            # "All Rigs" selected
             self.rig_type_filter_changed.emit([])
         else:
             # Specific rig type selected
@@ -929,7 +943,7 @@ class HeaderToolbar(QWidget):
         # Update rig type combo
         self._rig_type_combo.blockSignals(True)  # Prevent triggering filter change
         self._rig_type_combo.clear()
-        self._rig_type_combo.addItem("All Rig Types")
+        self._rig_type_combo.addItem("All Rigs")
         for rig_type in rig_types:
             self._rig_type_combo.addItem(rig_type)
         self._rig_type_combo.blockSignals(False)

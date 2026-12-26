@@ -1,4 +1,4 @@
-# Modified in Action Library LIS Fork, 2026-11 (based on Action Library 1.6.2 by CGstuff). See FORK_CHANGES.md.
+# Modified by LIS Fork contributors, 2026-11 and 26.12.2026 (based on Action Library 1.6.2 by CGstuff). See FORK_CHANGES.md.
 """
 AnimationFilterProxyModel - Filtering and searching for animations
 
@@ -45,6 +45,7 @@ class AnimationFilterProxyModel(QSortFilterProxyModel):
         # user folder rather than guessing.
         self._membership: Dict[str, Set[int]] = {}
         self._filter_tags: Set[str] = set()
+        self._filter_status = ""
         self._filter_rig_types: Set[str] = set()
         self._favorites_only: bool = False
         self._recent_only: bool = False
@@ -148,6 +149,12 @@ class AnimationFilterProxyModel(QSortFilterProxyModel):
         """Clear all tag filters"""
         if self._filter_tags:
             self._filter_tags.clear()
+            self.invalidateFilter()
+
+    def set_status_filter(self, status: str):
+        """An empty key includes all statuses. 'none' means unassigned."""
+        if self._filter_status != status:
+            self._filter_status = status
             self.invalidateFilter()
 
     def set_rig_type_filter(self, rig_types: Set[str]):
@@ -259,6 +266,10 @@ class AnimationFilterProxyModel(QSortFilterProxyModel):
             self._filter_tags.clear()
             changed = True
 
+        if self._filter_status:
+            self._filter_status = ""
+            changed = True
+
         if self._filter_rig_types:
             self._filter_rig_types.clear()
             changed = True
@@ -308,6 +319,11 @@ class AnimationFilterProxyModel(QSortFilterProxyModel):
             if self._membership.get(uuid):
                 return False
             
+        if self._filter_status:
+            status = source_model.data(index, AnimationRole.StatusRole) or "none"
+            if status != self._filter_status:
+                return False
+
         # Favorites only filter
         if self._favorites_only:
             is_favorite = source_model.data(index, AnimationRole.IsFavoriteRole)
@@ -468,6 +484,7 @@ class AnimationFilterProxyModel(QSortFilterProxyModel):
             self._search_text
             or self._folder_id is not None
             or self._filter_tags
+            or self._filter_status
             or self._filter_rig_types
             or self._unfiled_only
         )

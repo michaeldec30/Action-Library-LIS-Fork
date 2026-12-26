@@ -1,4 +1,4 @@
-# Modified in Action Library LIS Fork, 2026-11 (based on Action Library 1.6.2 by CGstuff). See FORK_CHANGES.md.
+# Modified by LIS Fork contributors, 2026-11 and 26.12.2026 (based on Action Library 1.6.2 by CGstuff). See FORK_CHANGES.md.
 """
 MainWindow - Main application window
 
@@ -445,6 +445,7 @@ class MainWindow(QMainWindow):
         # Store lambda references to enable proper disconnection
         self._rig_type_filter_slot = lambda rig_types: self._proxy_model.set_rig_type_filter(set(rig_types))
         self._tags_filter_slot = lambda tags: self._proxy_model.set_tag_filter(set(tags))
+        self._track_connection(self._header_toolbar.status_filter_changed, self._proxy_model.set_status_filter)
         self._track_connection(self._header_toolbar.rig_type_filter_changed, self._rig_type_filter_slot)
         self._track_connection(self._header_toolbar.tags_filter_changed, self._tags_filter_slot)
         self._track_connection(self._header_toolbar.sort_changed, self._on_sort_changed)
@@ -685,6 +686,7 @@ class MainWindow(QMainWindow):
         # own method: FilterController.clear_all_filters() misses poses_only and
         # animations_only.
         self._proxy_model.clear_all_filters()
+        self._header_toolbar._status_combo.setCurrentIndex(0)
         self._filter_ctrl._current_context = None
 
         # Clear the search box itself, not just the proxy - otherwise the box

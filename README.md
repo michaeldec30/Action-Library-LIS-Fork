@@ -126,6 +126,7 @@ The interface has received several usability improvements and additional customi
 - **Status bar visibility:** Show or hide the status bar. Errors are displayed in a dialog when the status bar is hidden.
 - **Improved settings window:** Settings pages scroll when necessary, and the window adapts to the available screen space.
 - **Improved settings controls:** Numeric input fields have been widened for better readability.
+- **Status filter:** Choose a status between All Rigs and All Tags. Choose **None** for unassigned animations or **Status** to show all statuses. Search and other filters stay active.
 - **Default animation status:** Newly added animations now start with no status assigned instead of WIP.
 
 ---
@@ -136,7 +137,7 @@ A few additional fixes improve reliability and compatibility, particularly on Wi
 
 - **Preview file handling:** Fixed an issue where open preview videos could prevent animations from being deleted or archived, leaving behind orphaned video files.
 - **Independent taskbar entry:** When launched from source on Windows, the application now uses its own taskbar entry and icon instead of Python's.
-- **Version identification:** The fork uses its own version identifier (`1.6.2-lis`) and checks for updates against its own releases rather than the upstream repository.
+- **Version identification:** The fork uses its own version identifier (`1.6.3-lis`) and checks for updates against its own releases rather than the upstream repository.
 - **Existing installation compatibility:** Existing settings and user data locations remain unchanged, allowing the fork to use an existing Action Library setup.
 
 ---
